@@ -90,6 +90,12 @@ html {
   text-align: center;
 }
 
+/* Red would drown in the red wallpaper */
+.more-projects-btn .text .block:last-child {
+  color: #f5e7d3;
+  text-shadow: 0 0 0.3em rgb(20 2 4 / 0.9);
+}
+
 .more-projects-btn:hover {
   transform: scale(1.05);
 }
@@ -102,7 +108,7 @@ html {
   transform: translateX(-50%) scaleX(0);
   width: 80%;
   height: 2px;
-  background: #b40000;
+  background: #f5e7d3;
   transition: transform 0.4s ease;
   transition-delay : 0.2s;
 }
