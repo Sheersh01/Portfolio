@@ -8,13 +8,17 @@ nav{
   display: flex;
   justify-content: space-between;
   align-items: center;
+  height: 6.25em;
   padding:1.5em 2em;
-  z-index: 9;
+  z-index: 100; /* above the torn paper, below the menu */
 }
 
-.toggle-btn{
-  display: flex;
-  justify-content: flex-end;
+/* Both burgers stay on screen, in exactly the same place */
+.toggle-btn,
+.toggle-btn1{
+  position: fixed;
+  top: 1.5em;
+  right: 2em;
 }
 
 .burger{
@@ -27,6 +31,15 @@ nav{
   width: 28px;
   height: 20px;
   transition: all 250ms ease-out;
+}
+
+/* A pool of shadow keeps the lines readable on pale project images */
+.toggle-btn:before{
+  content: "";
+  position: absolute;
+  inset: -1.1em -0.8em;
+  background: radial-gradient(closest-side, rgb(12 1 3 / 0.85) 25%, transparent);
+  pointer-events: none;
 }
 
 .burger:before,
@@ -54,52 +67,32 @@ nav{
 }
 
 .overlay{
-  z-index: 99;
+  z-index: 101;
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  display: flex;
-  background-color:  #260404;
-  clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
-  will-change: transform;
+  height: 100lvh;
+  visibility: hidden;
+  color: #B8AC94;
 }
-.overlay-menu{
-  padding-top: 100px;
-  font-family: "gabriola";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+.overlay.is-open{
+  visibility: visible;
+}
+.menu-canvas{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .overlay-nav{
-  border-bottom: 2px solid #cdc6be3f;
-  position: fixed;
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding:1.5em 2em;
   color: #F5E7D3;
-  background-color: #260404;
-  /* mix-blend-mode: difference; */
   z-index: 2;
 }
 
-.overlay-nav .toggle-btn1{
-  display: flex;
-  justify-content: flex-end;
-}
-
 .overlay-nav .burger1{
- 
   display: flex;
   justify-content: center;
   align-items: center;
@@ -109,8 +102,10 @@ nav{
   border: none;
   width: 28px;
   height: 20px;
-  transition: all 250ms ease-out;
-
+}
+.burger:focus-visible,
+.overlay-nav .burger1:focus-visible{
+  outline: 1px solid #B8AC94;
 }
 
 .overlay-nav .burger1:before,
@@ -121,19 +116,119 @@ nav{
   position: absolute;
   background-color: #F5E7D3;
   transition: all 250ms ease-out;
-  will-change: transform;
 }
 .overlay-nav .burger1:before {
   transform: translateY(0px) rotate(-45deg);
 }
 .overlay-nav .burger1:after {
-  transform: translateY(0px) rotate(45deg); 
+  transform: translateY(0px) rotate(45deg);
 }
 .overlay-nav .active.burger1:before {
-  transform: translateY(-3px) rotate(0deg); 
+  transform: translateY(-3px) rotate(0deg);
 }
 .overlay-nav .active.burger1:after {
   transform: translateY(3px) rotate(0deg);
+}
+
+.menu-body{
+  position: absolute;
+  inset: 0;
+  height: 100dvh;
+  padding: 5.5rem 1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.5rem, 5vh, 3.5rem);
+}
+
+/* The links only reserve space and catch the pointer, focus and screen readers.
+   What you see is drawn at the same place in WebGL (src/JS/gl/menu.js). */
+.cards{
+  --card-height: min(52vh, 34vw);
+  display: flex;
+  gap: calc(var(--card-height) * 0.085);
+}
+.card{
+  display: block;
+  position: relative;
+  height: var(--card-height);
+  aspect-ratio: 0.64;
+  transform: translateY(var(--drop)) rotate(var(--tilt));
+  outline: none;
+}
+.card span{
+  opacity: 0;
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  text-align: center;
+}
+.card-name{ bottom: 8%; font-size: calc(var(--card-height) * 0.11); line-height: 1; }
+.card-joke{ top: 40%; font-size: calc(var(--card-height) * 0.07); line-height: 1; }
+.cards li:nth-child(1) .card{ --tilt: -7deg; --drop: 5%; }
+.cards li:nth-child(2) .card{ --tilt: -2.2deg; --drop: 0%; }
+.cards li:nth-child(3) .card{ --tilt: 2.2deg; --drop: 0%; }
+.cards li:nth-child(4) .card{ --tilt: 7deg; --drop: 5%; }
+
+@media (max-aspect-ratio: 1/1){
+  .cards{
+    --card-height: min(31vh, 60vw);
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: calc(var(--card-height) * 0.09) calc(var(--card-height) * 0.14);
+  }
+  .cards li:nth-child(n) .card{ --drop: 0%; }
+  .cards li:nth-child(1) .card{ --tilt: -3deg; }
+  .cards li:nth-child(2) .card{ --tilt: 2.5deg; }
+  .cards li:nth-child(3) .card{ --tilt: 2deg; }
+  .cards li:nth-child(4) .card{ --tilt: -2.5deg; }
+}
+
+.menu-note{
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 1.6rem;
+  font-size: clamp(1.15rem, 1.6vw, 1.9rem);
+  line-height: 1;
+  text-align: center;
+}
+.menu-note button{
+  padding: 0.5em 1em 0.35em;
+  border: 1px solid currentColor;
+  transition: background-color 250ms, color 250ms;
+}
+.menu-note button:hover,
+.menu-note button:focus-visible{
+  background-color: #B8AC94;
+  color: #260404;
+  outline: none;
+}
+#funny-message{
+  position: absolute;
+  top: calc(100% + 0.35em);
+  left: 0;
+  right: 0;
+  color: #d8281f;
+}
+
+/* Without WebGL the links become plain cards */
+.overlay.is-plain{
+  background-color: #160204;
+}
+.overlay.is-plain .card{
+  border: 1px solid #B8AC94;
+  border-radius: 4%;
+  background: #260404;
+}
+.overlay.is-plain .card span{
+  opacity: 1;
+}
+.overlay.is-plain .card:is(:hover, :focus-visible){
+  background: #5a0707;
 }
 
 .text{

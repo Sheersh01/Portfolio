@@ -21,7 +21,7 @@ lenis.on("scroll", ScrollTrigger.update);
 gsap.ticker.add((time) => lenis.raf(time * 1000));
 gsap.ticker.lagSmoothing(0);
 
-document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+document.querySelectorAll('a[href^="#"]:not(.card)').forEach((anchor) => {
   anchor.addEventListener("click", (event) => {
     event.preventDefault();
     const { hash } = anchor;

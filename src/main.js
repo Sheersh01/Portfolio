@@ -24,7 +24,7 @@ function reveal(gl) {
       .to(gl.orb.scale, { value: 1, duration: isMobile ? 3 : 4, ease: "power2.out" }, 0.3);
   }
   tl.to("#hero h1", { opacity: 1, duration: isMobile ? 1.5 : 2, stagger: 0.3, ease: "power3.out" }, 1.4)
-    .to("nav", { opacity: 1, duration: isMobile ? 1.5 : 2, ease: "power3.out" }, 1.4);
+    .to("body > nav", { opacity: 1, duration: isMobile ? 1.5 : 2, ease: "power3.out" }, 1.4);
 }
 
 async function start() {
@@ -124,10 +124,12 @@ async function start() {
   window.addEventListener("menu:closing", () => (covered = false));
 
   // Trade resolution for speed when a device can't keep up
+  const menu = document.getElementById("menu");
   let slowFrames = 0;
   let frames = 0;
   const watchSpeed = (dt) => {
     if (dt > 0.25) return; // tab switch or a debugger pause
+    if (menu.classList.contains("is-open")) return; // the fire looks after itself
     frames++;
     if (dt > 1 / 42) slowFrames++;
     if (frames < 90) return;

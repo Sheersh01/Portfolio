@@ -133,93 +133,62 @@
         <button
           class="burger"
           aria-label="Open menu"
-          onclick="this.classList.toggle('active')"
+          aria-expanded="false"
+          aria-controls="menu"
         ></button>
       </div>
     </nav>
 
-    <div class="overlay">
+    <div class="overlay" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+      <!-- The fire, the room behind it and the cards are drawn in here -->
+      <canvas class="menu-canvas" aria-hidden="true"></canvas>
+
       <nav class="overlay-nav" aria-label="Overlay navigation">
         <div class="left">
           <h1 class="lg:text-[2vw] md:text-[3vw] text-[5vw]">Sheersh Saxena</h1>
         </div>
         <div class="toggle-btn1 magnet-target">
-          <button
-            class="burger1"
-            aria-label="Close menu"
-            onclick="this.classList.toggle('active')"
-          ></button>
+          <button class="burger1" aria-label="Close menu"></button>
         </div>
       </nav>
 
-      <!-- Overlay Content Section -->
-      <div
-        class="overlay-menu w-full flex lg:justify-end justify-between items-center px-2 mb-10 lg:px-8 lg:pt-6 text-[#B8AC94]"
-      >
-        <img
-          class="absolute md:-bottom-[100px] -bottom-[50px] md:-right-[100px] -right-[50px] -rotate-40 lg:h-[400px] md:h-[300px] h-[200px] opacity-[80%]"
-          src="./card.webp"
-          alt="Stylized card illustration used in the overlay menu background"
-        />
+      <div class="menu-body">
+        <!-- Run "npm run msdf" after changing a name or a joke -->
+        <ul class="cards">
+          <li>
+            <a class="card" href="#hero" data-suit="spade" data-name="Home" data-joke="Say you love it :)">
+              <span class="card-name">Home</span>
+              <span class="card-joke">Say you love it :)</span>
+            </a>
+          </li>
+          <li>
+            <a class="card" href="#description" data-suit="heart" data-name="About" data-joke="Stalker spotted!!!">
+              <span class="card-name">About</span>
+              <span class="card-joke">Stalker spotted!!!</span>
+            </a>
+          </li>
+          <li>
+            <a class="card" href="#work" data-suit="diamond" data-name="Work" data-joke="Need Badly :(">
+              <span class="card-name">Work</span>
+              <span class="card-joke">Need Badly :(</span>
+            </a>
+          </li>
+          <li>
+            <a class="card" href="#footer" data-suit="club" data-name="Contact" data-joke="Want my number?">
+              <span class="card-name">Contact</span>
+              <span class="card-joke">Want my number?</span>
+            </a>
+          </li>
+        </ul>
 
-        <div
-          class="flex flex-col lg:flex-row lg:py-24 justify-evenly lg:mt-20 md:mt-10 px-4 font-thin"
-        >
-          <!-- Left Links Column -->
-          <div
-            class="flex flex-col gap-6 mb-10 md:w-[40%] w-full text-[#B8AC94] uppercase"
-          >
-            <a
-              href="#"
-              aria-label="Home"
-              data-text-original="Home"
-              data-text-hover="Say you love it :)"
-              class="text xl:h-[2vw] lg:h-[3vw] md:h-[6vw] h-[6vw] w-fit lg:text-4xl md:text-[4.8vw] text-[6vw]"
-            ></a>
-            <a
-              href="#"
-              aria-label="About"
-              data-text-original="About"
-              data-text-hover="Stalker spotted!!!"
-              class="text xl:h-[2vw] lg:h-[3vw] md:h-[6vw] h-[6vw] w-fit lg:text-4xl md:text-[4.8vw] text-[6vw]"
-            ></a>
-            <a
-              href="#"
-              aria-label="Work"
-              data-text-original="Work"
-              data-text-hover="Need Badly :("
-              class="text xl:h-[2vw] lg:h-[3vw] md:h-[6vw] h-[6vw] w-fit lg:text-4xl md:text-[4.8vw] text-[6vw]"
-            ></a>
-            <a
-              href="#"
-              aria-label="Contact"
-              data-text-original="Contact"
-              data-text-hover="Want my number?"
-              class="text xl:h-[2vw] lg:h-[3vw] md:h-[6vw] h-[6vw] w-fit lg:text-4xl md:text-[4.8vw] text-[6vw]"
-            ></a>
-          </div>
-
-          <!-- Right Description -->
-          <div class="w-full lg:w-[50%] lg:-translate-y-10 text-[#B8AC94]">
-            <p
-              class="font-thin mb-4 lg:text-[3vw] md:text-[4vw] text-[6vw] leading-none"
-            >
-              Well i wanted to make navigation menu not pages.
-            </p>
-            <button
-              id="trigger-button"
-              aria-label="A button that does nothing"
-              class="inline-flex items-center gap-2 font-semibold text-[#B8AC94] transition-all hover:gap-4 lg:text-[1.5vw] md:text-[3vw] text-[5vw] border border-[#B8AC94] px-4 py-2 hover:bg-[#B8AC94] hover:text-[#260404]"
-            >
-              It does Nothing
-            </button>
-            <p
-              id="funny-message"
-              class="text-[#b40000] mt-4 lg:text-[1.5vw] md:text-[3vw] text-[5vw] invisible"
-            >
-              Look at this idiot, still clicking a button
-            </p>
-          </div>
+        <div class="menu-note">
+          <p>Well i wanted to make navigation menu not pages.</p>
+          <button id="trigger-button" aria-label="A button that does nothing">
+            It does Nothing
+          </button>
+          <p id="funny-message" class="invisible" aria-live="polite">
+            Look at this idiot, still clicking a button
+          </p>
         </div>
       </div>
     </div>
@@ -291,6 +260,7 @@
         </section>
 
         <section
+          id="work"
           class="projects lg:py-40 md:py-30 py-16 relative text-[#B8AC94] font-semibold"
         >
           <h1

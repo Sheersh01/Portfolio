@@ -1,147 +1,234 @@
 import { gsap } from "gsap";
 import { lenis } from "./scroll.js";
+import { reducedMotion } from "./gl/device.js";
 
-document.addEventListener("DOMContentLoaded", () => {
-  const trigger = document.querySelector("#trigger-button");
-  const message = document.getElementById("funny-message");
+/* --------------------------------- overlay --------------------------------- */
 
-  const messages = [
-    "Look at this idiot, still clicking a button",
-    "Wow, again?",
-    "You're really committed huh?",
-    "It still does nothing...",
-    "Okay now I'm impressed 😑",
-    "Button addiction is real",
-    "You're not giving up, are you?",
-    "Seriously... stop.",
-    "Nothing will happen. Ever.",
-    "Bro. Chill."
-  ];
+const overlay = document.getElementById("menu");
+const overlayNav = overlay.querySelector(".overlay-nav");
+const note = overlay.querySelector(".menu-note");
+const openButton = document.querySelector(".burger");
+const closeButton = overlay.querySelector(".burger1");
+const links = [...overlay.querySelectorAll(".card")];
+const behind = [document.getElementById("main-content"), document.querySelector("body > nav")];
 
-  let clickCount = 0;
+const CLOSE_SPEED = 1.7;
+const COVERED = 1.06; // from this uBurn on nothing of the page is left
 
-  trigger.addEventListener("click", (e) => {
-    e.preventDefault();
+let scenePromise;
+let scene = null; // stays null without WebGL
+let timeline = null;
+let isOpen = false;
+let isCovered = false;
+let isDrawing = false;
+let leaving = false; // a chosen card is burning
 
-    // Get message based on click count, looping back to 0 after end
-    const msg = messages[clickCount % messages.length];
-    message.textContent = msg;
-    message.classList.remove("invisible");
+/** The menu has its own small WebGL scene, loaded once the hero has settled. */
+function loadScene() {
+  scenePromise ??= (async () => {
+    try {
+      const { createMenuScene } = await import("./gl/menu.js");
+      scene = await createMenuScene(overlay);
+      overlay.querySelector(".menu-canvas").addEventListener("webglcontextlost", usePlainMenu);
+    } catch (error) {
+      console.warn("The menu runs without WebGL:", error);
+      usePlainMenu();
+    }
+    timeline = createTimeline();
+  })();
+  return scenePromise;
+}
 
-    setTimeout(() => {
-      message.classList.add("invisible");
-    }, 3500);
+function usePlainMenu() {
+  overlay.classList.add("is-plain");
+}
 
-    clickCount++;
+window.addEventListener("preloaderComplete", () => {
+  const idle = window.requestIdleCallback ?? ((run) => run());
+  setTimeout(() => idle(loadScene), 3500);
+});
+
+/** The background can rest while nothing of it can be seen. */
+function setCovered(covered) {
+  if (covered === isCovered) return;
+  isCovered = covered;
+  window.dispatchEvent(new CustomEvent(covered ? "menu:opened" : "menu:closing"));
+}
+
+// One timeline for both ways: closing is the same fire running backwards
+function createTimeline() {
+  const tl = gsap.timeline({
+    paused: true,
+    onUpdate: () => setCovered(scene && !reducedMotion ? scene.burn.value > COVERED : tl.progress() === 1),
+    onReverseComplete: finishClosing,
+  });
+
+  if (!scene || reducedMotion) {
+    if (scene) {
+      tl.set(scene.burn, { value: scene.BURNT }, 0);
+      tl.set(scene.cards, { deal: 1, turn: 1 }, 0);
+    }
+    gsap.set([overlayNav, note], { opacity: 1 });
+    return tl.fromTo(overlay, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "none" }, 0);
+  }
+
+  gsap.set(note, { opacity: 0 });
+  // The fire comes from the right, so that is where the first card lands
+  return tl
+    .fromTo(scene.burn, { value: -0.02 }, { value: scene.BURNT, duration: 2.5, ease: "power1.in" }, 0)
+    .to(overlayNav, { opacity: 1, duration: 0.5, ease: "none" }, 0.55)
+    .to(scene.cards, { deal: 1, duration: 1.25, stagger: { each: 0.13, from: "end" }, ease: "power3.out" }, 1.2)
+    .to(scene.cards, { turn: 1, duration: 0.95, stagger: { each: 0.13, from: "end" }, ease: "power2.inOut" }, 1.8)
+    .to(note, { opacity: 1, duration: 0.7, ease: "power2.out" }, 2.5);
+}
+
+function frame(time, deltaMs) {
+  scene.render(Math.min(deltaMs / 1000, 0.05));
+}
+
+function setActive(link) {
+  scene?.cards.forEach((card) => (card.active = card.link === link));
+}
+
+async function open() {
+  if (isOpen) return;
+  isOpen = true;
+  openButton.classList.add("active");
+  openButton.setAttribute("aria-expanded", "true");
+  closeButton.classList.remove("active");
+  lenis.stop();
+  await loadScene();
+  if (!isOpen) return;
+
+  overlay.classList.add("is-open");
+  behind.forEach((element) => (element.inert = true));
+  closeButton.focus({ preventScroll: true });
+  if (scene && !isDrawing) {
+    const { left, top, width, height } = closeButton.getBoundingClientRect();
+    scene.reset();
+    scene.resize(closeButton);
+    scene.point(left + width / 2, top + height / 2);
+    gsap.ticker.add(frame);
+    isDrawing = true;
+  }
+  timeline.timeScale(1).play();
+}
+
+function close() {
+  if (!isOpen) return;
+  isOpen = false;
+  leaving = false;
+  setActive(null);
+  openButton.classList.remove("active");
+  openButton.setAttribute("aria-expanded", "false");
+  closeButton.classList.add("active");
+  lenis.start();
+  if (!timeline || !overlay.classList.contains("is-open")) return;
+  behind.forEach((element) => (element.inert = false));
+  openButton.focus({ preventScroll: true });
+  timeline.timeScale(CLOSE_SPEED).reverse();
+}
+
+function finishClosing() {
+  overlay.classList.remove("is-open");
+  setCovered(false);
+  if (!scene) return;
+  gsap.ticker.remove(frame);
+  isDrawing = false;
+  scene.reset();
+}
+
+/** Burns the chosen card, then heals the page at the section it stands for. */
+function follow(link) {
+  if (leaving) return;
+  leaving = true;
+  const go = () => {
+    if (!isOpen) return;
+    lenis.start();
+    lenis.scrollTo(link.hash, { immediate: true, force: true });
+    close();
+  };
+  const card = scene?.cards.find((candidate) => candidate.link === link);
+  if (!card || reducedMotion) return go();
+  gsap.to(card.burn, { value: 1, duration: 0.95, ease: "power1.in", onComplete: go });
+}
+
+openButton.addEventListener("click", open);
+closeButton.addEventListener("click", close);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") close();
+});
+overlay.addEventListener("pointermove", (event) => scene?.point(event.clientX, event.clientY));
+overlay.addEventListener("pointerdown", (event) => scene?.point(event.clientX, event.clientY));
+window.addEventListener("resize", () => {
+  if (isOpen) scene?.resize(closeButton);
+});
+
+links.forEach((link) => {
+  let touched = false;
+  link.addEventListener("pointerdown", (event) => (touched = event.pointerType === "touch"));
+  link.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "touch" && !leaving) setActive(link);
+  });
+  link.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "touch" && !leaving) setActive(null);
+  });
+  link.addEventListener("focus", () => {
+    if (!link.matches(":focus-visible") || leaving) return;
+    setActive(link);
+    const { left, top, width, height } = link.getBoundingClientRect();
+    scene?.point(left + width * 0.6, top + height * 0.35);
+  });
+  link.addEventListener("blur", () => {
+    if (!leaving) setActive(null);
+  });
+  link.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // new tab or window
+    event.preventDefault();
+    // There is no hover on a touch screen: the first tap turns the card over
+    const card = scene?.cards.find((candidate) => candidate.link === link);
+    if (touched && card && !card.active) setActive(link);
+    else follow(link);
   });
 });
 
-function nav() {
-    const toggleButton = document.querySelector(".burger"); // Open menu button
-    const overlay = document.querySelector(".overlay"); // Menu overlay
-    const subNav = document.querySelector(".sub-nav"); // Sub-navigation container
-    const menuItems = document.querySelectorAll(".menu-item p"); // Individual menu items
-    const activeItem = document.querySelector(".menu-item p#active"); // Active menu item
-    const toggleButton1 = document.querySelector(".burger1"); // Close menu button
-    
-    // Get overlay content elements for fade-in animation
-    const overlayContent = document.querySelector(".overlay-menu");
-    const leftLinks = document.querySelectorAll(".overlay-menu .text");
-    const rightDescription = document.querySelector(".overlay-menu .w-full.lg\\:w-\\[50\\%\\]");
-    const cardImage = document.querySelector(".overlay-menu img");
+/* ------------------------- the button that does nothing ------------------------ */
 
-    // Set initial states for fade-in elements
-    gsap.set([overlayContent, leftLinks, rightDescription, cardImage], {
-        opacity: 0,
-        y: 30
-    });
+const trigger = document.querySelector("#trigger-button");
+const message = document.getElementById("funny-message");
 
-    // Timeline for menu open/close animations
-    const timeline = gsap.timeline({
-        paused: true,
-        // Nothing behind the open menu is visible, so WebGL can rest
-        onComplete: () => window.dispatchEvent(new CustomEvent("menu:opened")),
-    });
-    const closing = () => {
-        window.dispatchEvent(new CustomEvent("menu:closing"));
-        lenis.start(); // Re-enable scrolling
-    };
+const messages = [
+  "Look at this idiot, still clicking a button",
+  "Wow, again?",
+  "You're really committed huh?",
+  "It still does nothing...",
+  "Okay now I'm impressed 😑",
+  "Button addiction is real",
+  "You're not giving up, are you?",
+  "Seriously... stop.",
+  "Nothing will happen. Ever.",
+  "Bro. Chill."
+];
 
-    timeline
-        .to(overlay, {
-            duration: 1.5,
-            clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)", // Expand overlay
-            ease: "power4.inOut",
-        })
-        // Fade in the main container
-        .to(overlayContent, {
-            duration: 0.8,
-            opacity: 1,
-            y: 0,
-            ease: "power2.out"
-        }, "-=0.8") // Start 0.8s before the previous animation ends
-        // Stagger fade-in for left navigation links
-        .to(leftLinks, {
-            duration: 0.6,
-            opacity: 1,
-            y: 0,
-            stagger: 0.1, // 0.1s delay between each link
-            ease: "power2.out"
-        }, "-=0.6")
-        // Fade in right description
-        .to(rightDescription, {
-            duration: 0.8,
-            opacity: 1,
-            y: 0,
-            ease: "power2.out"
-        }, "-=0.4")
-        // Fade in and rotate the card image
-        .to(cardImage, {
-            duration: 1,
-            opacity: 1,
-            y: 0,
-            rotation: -40, // Restore the rotation
-            ease: "back.out(1.7)"
-        }, "-=0.6");
+let clickCount = 0;
 
-    // Open menu
-    toggleButton.addEventListener("click", function () {
-        lenis.stop(); // Prevent scrolling
-        timeline.play(); // Play open animation
-        toggleButton.classList.add("active"); // Highlight open button
-        toggleButton1.classList.remove("active"); // Remove highlight from close button
-    });
+trigger.addEventListener("click", (e) => {
+  e.preventDefault();
 
-    // Close menu
-    toggleButton1.addEventListener("click", function () {
-        closing();
-        timeline.reverse(); // Reverse the animation to close menu
-        toggleButton1.classList.add("active"); // Highlight close button
-        toggleButton.classList.remove("active"); // Remove highlight from open button
-    });
+  // Get message based on click count, looping back to 0 after end
+  const msg = messages[clickCount % messages.length];
+  message.textContent = msg;
+  message.classList.remove("invisible");
 
-    // Optional: Close menu when clicking outside or pressing Escape
-    overlay.addEventListener("click", function(e) {
-        if (e.target === overlay) {
-            closing();
-            timeline.reverse();
-            toggleButton1.classList.add("active");
-            toggleButton.classList.remove("active");
-        }
-    });
+  setTimeout(() => {
+    message.classList.add("invisible");
+  }, 3500);
 
-    document.addEventListener("keydown", function(e) {
-        if (e.key === "Escape" && timeline.progress() > 0) {
-            closing();
-            timeline.reverse();
-            toggleButton1.classList.add("active");
-            toggleButton.classList.remove("active");
-        }
-    });
-}
-nav();
+  clickCount++;
+});
 
-// Your existing text animation code
+/* ------------------------------- letter rollover ------------------------------- */
+
 let elements = document.querySelectorAll(".text");
 
 elements.forEach((element) => {

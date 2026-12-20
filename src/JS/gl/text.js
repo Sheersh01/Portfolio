@@ -69,7 +69,7 @@ function wrap(run, space, maxWidth) {
  * Lays text out the way CSS would: `x`, `y` is the top left of the box,
  * every length is in css px.
  */
-function buildGeometry(face, { lines, x, y, width, fontSize, lineHeight, align, coloured }) {
+export function buildGeometry(face, { lines, x, y, width, fontSize, lineHeight, align, coloured }) {
   const scale = fontSize / face.upem;
   const space = face.cmap[" "]?.[0];
   const baseline = (lineHeight - (face.ascent - face.descent) * fontSize) / 2 + face.ascent * fontSize;

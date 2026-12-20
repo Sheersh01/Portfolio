@@ -5,7 +5,8 @@
  *   src/msdf/font.json                 glyph metrics + pre-shaped lines
  *   src/fonts/gabriola-latin.woff2     Latin subset of Gabriola for the DOM text
  *
- * The copy inside every `.text-canvas` element of index.html is shaped with
+ * The copy inside every `.text-canvas` element and on the menu cards (data-name,
+ * data-joke) of index.html is shaped with
  * HarfBuzz, so kerning, ligatures and Gabriola's contextual alternates look
  * the way the browser would draw them. Text that was not baked still renders
  * (glyph by glyph, without kerning), so re-run this after editing the copy.
@@ -53,7 +54,9 @@ function extractLines(html) {
       if (line) lines.add(line);
     }
   }
-  return [...lines];
+  // Names and jokes on the menu cards, and the S of the monogram on their backs
+  for (const [, text] of html.matchAll(/\bdata-(?:name|joke)="([^"]+)"/g)) lines.add(decode(text));
+  return [...lines, "S"];
 }
 
 /* -------------------------------- shaping -------------------------------- */
