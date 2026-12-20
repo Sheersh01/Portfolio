@@ -89,10 +89,6 @@ html {
 
 /* ✅ Mobile optimizations */
 @media (max-width: 768px) {
-  .img-container {
-    will-change: transform;
-  }
-
   .img-container img {
     image-rendering: -webkit-optimize-contrast;
     transform: translate3d(0, 0, 0);
@@ -152,5 +148,60 @@ html {
   .img-container {
     will-change: auto;
     transform: none;
+  }
+}
+
+/* Phones: one large image per row, leaning left and right in turn */
+.img-container picture {
+  display: contents;
+}
+@media (max-width: 767px) {
+  .projects .row,
+  .projects .col,
+  .projects .col > div {
+    height: auto;
+  }
+  .projects .row {
+    margin-bottom: 2.6rem;
+  }
+  .projects .col {
+    flex: none;
+    width: 88vw;
+  }
+  .projects .col:empty {
+    display: none;
+  }
+  .projects .col:nth-child(2) {
+    margin-left: auto;
+  }
+  .projects .col > div {
+    width: 100%;
+  }
+  .projects .img-container {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .projects .img-container + div {
+    font-size: 1.15rem;
+    padding: 0.5rem 0.7rem 0;
+  }
+}
+
+/* Phones on their side and small tablets: rows as tall as half a screen wide image */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .projects .row {
+    height: 27vw;
+    margin-bottom: 1rem;
+  }
+}
+
+/* Without a cursor, an image shows its colours while it is mid screen */
+@media (hover: none) {
+  .img-container a img {
+    transition: opacity 0.7s ease-in-out;
+  }
+  .img-container.is-lit a img {
+    opacity: 0;
   }
 }

@@ -150,3 +150,12 @@ if (isMobile) {
     }
   });
 }
+
+// There is no hover on a touch screen, so the middle of the screen is the cursor
+if (window.matchMedia("(hover: none)").matches) {
+  const middle = new IntersectionObserver(
+    (entries) => entries.forEach(({ target, isIntersecting }) => target.classList.toggle("is-lit", isIntersecting)),
+    { rootMargin: "-46% 0px -46% 0px" }
+  );
+  document.querySelectorAll(".img-container").forEach((element) => middle.observe(element));
+}

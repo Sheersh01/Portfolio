@@ -6,7 +6,7 @@ import { createFluid } from "./JS/gl/fluid.js";
 import { createOrb } from "./JS/gl/orb.js";
 import { createProjects } from "./JS/gl/projects.js";
 import { createText, loadAtlas } from "./JS/gl/text.js";
-import { isMobile, maxPixelRatio, reducedMotion } from "./JS/gl/device.js";
+import { isMobile, isTouch, maxPixelRatio, reducedMotion } from "./JS/gl/device.js";
 
 const PRELOADER_SECONDS = 6.2;
 
@@ -145,6 +145,7 @@ async function start() {
   };
 
   let elapsed = 0;
+  let fluidTime = 0;
   let loading = true;
   let last = 0;
 
@@ -174,10 +175,31 @@ async function start() {
       orb.update(elapsed, dt, scroll, pointer);
     }
 
-    fluid.step(dt);
+    // Half rate on phones: it runs while a finger scrolls, when every ms counts
+    fluidTime += dt;
+    if (!isTouch || fluidTime > 1 / 45) {
+      fluid.step(fluidTime);
+      fluidTime = 0;
+    }
     background.render(scrollY, size.height, dt, pointer);
     renderer.render(foreground, orb.camera);
   });
+}
+
+// On touch screens the copy is DOM text, which fades in as it comes into view
+if (isTouch) {
+  page.classList.add("dom-text");
+  const seen = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.classList.add("is-seen");
+        seen.unobserve(target);
+      }
+    },
+    { rootMargin: "0px 0px -12% 0px" }
+  );
+  document.querySelectorAll(".text-canvas").forEach((element) => seen.observe(element));
 }
 
 lenis.stop();

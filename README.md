@@ -61,6 +61,7 @@ portfolio/
 │ │ └── gabriola-latin.woff2 # Generated subset used by the page
 │ │
 │ ├── images/ # Project images
+│ │ ├── phone/ # 1000px wide copies for phones (red version: name-red.avif)
 │ │ ├── deeplens.png / .webp
 │ │ ├── eSummit.png / .webp
 │ │ ├── MahabalAgroInd.png / .webp

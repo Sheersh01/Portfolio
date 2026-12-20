@@ -13,6 +13,7 @@ import font from "../../msdf/font.json";
 import atlasUrl from "../../msdf/atlas.png";
 import vertexShader from "../../shaders/text.vert";
 import fragmentShader from "../../shaders/text.frag";
+import { isTouch } from "./device.js";
 
 // Must match PRELOADER_TEXT in scripts/build-msdf.mjs
 const PRELOADER_TEXT = "Looks Doesn't Matter";
@@ -181,7 +182,7 @@ export function createText(atlas, shared, fluid) {
     mesh.material.uniforms.uPixelRange.value = Math.max(1, (font.range * fontSize * pixelRatio) / font.size);
   };
 
-  const blocks = [...document.querySelectorAll(".text-canvas")].map((element) => ({
+  const blocks = [...(isTouch ? [] : document.querySelectorAll(".text-canvas"))].map((element) => ({
     element,
     mesh: createMesh(!element.closest(".projects")), // no fluid on the wallpaper
     top: 0,

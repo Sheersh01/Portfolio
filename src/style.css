@@ -13,6 +13,7 @@ body {
   cursor: url("../mouse1.png") 8 8, auto;
 }
 a,button{
+  -webkit-tap-highlight-color: transparent;
   cursor: url("../mouse2.png") 8 8, auto;
 }
 html {
@@ -34,6 +35,18 @@ html {
 }
 .no-webgl .text-canvas {
   opacity: 1;
+}
+/* Touch screens get the copy as DOM text, see main.js */
+.dom-text .text-canvas {
+  opacity: 0;
+  color: #8c0505;
+  transform: translateY(0.35em);
+  transition: opacity 0.9s ease-out, color 1.4s ease-out, transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.dom-text .text-canvas.is-seen {
+  opacity: 1;
+  color: inherit;
+  transform: none;
 }
 *::-webkit-scrollbar {
   display: none;
@@ -115,4 +128,22 @@ html {
 
 .more-projects-btn:hover::after {
   transform: translateX(-50%) scaleX(1);
+}
+
+/* Room for a thumb */
+@media (max-width: 767px) {
+  #footer .footer-links a {
+    display: block;
+    width: fit-content;
+    min-width: 7rem;
+    padding-block: 0.65rem;
+  }
+  #footer .footer-mail {
+    margin-top: 1rem;
+    padding: 0;
+  }
+  #footer .footer-mail a {
+    display: block;
+    padding: 0.7rem 1.6rem;
+  }
 }
