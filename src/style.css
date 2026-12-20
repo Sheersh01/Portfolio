@@ -3,7 +3,8 @@
   font-family: "Gabriola";
   font-style: normal;
   font-weight: normal;
-  src: local("Gabriola"), url("./fonts/gabriola.woff2") format("woff2");
+  font-display: swap;
+  src: local("Gabriola"), url("./fonts/gabriola-latin.woff2") format("woff2");
 }
 * {
   font-family: "Gabriola";
@@ -14,14 +15,25 @@ body {
 a,button{
   cursor: url("../mouse2.png") 8 8, auto;
 }
-#preloader {
+html {
+  background: black;
+}
+/* One WebGL canvas draws the background, the orb and the .text-canvas copy */
+#gl {
   position: fixed;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 100;
-  background: black;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+.is-loading #main-content,
+.is-loading .overlay {
+  visibility: hidden;
+}
+.no-webgl .text-canvas {
+  opacity: 1;
 }
 *::-webkit-scrollbar {
   display: none;
@@ -59,33 +71,13 @@ a,button{
     transform: translateX(-50%);
   }
 }
-#gradient {
-   /* background: transparent; */
-  opacity: 0;
-  transition: opacity 1.5s ease;
-  mix-blend-mode: screen;
-  /* filter: blur(20px);  */
-  width: 100vw;
-  height: 100vh;
-}
 .projects {
   overflow: hidden;
 }
 
-.projects::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 200%; /* Make it taller for parallax effect */
-  background-image: url("../bg3.webp");
-  background-position: center;
-  /* background-size: cover; */
-  /* background-repeat: no-repeat; */
-  filter: blur(5px);
-  z-index: -1;
-  will-change: transform;
+/* The damask wallpaper is drawn by WebGL, this is the fallback */
+.no-webgl .projects {
+  background: url("../bg3.webp") center;
 }
 
 .more-projects-btn {

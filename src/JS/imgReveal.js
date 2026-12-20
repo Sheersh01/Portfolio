@@ -155,46 +155,6 @@ function initializeScrollAnimations() {
     );
   });
 
-  // Background parallax using ScrollTrigger
-  const projectsSection = document.querySelector('.projects');
-  if (projectsSection) {
-    // Add CSS custom property support for the background transform
-    if (!document.querySelector('#parallax-style')) {
-      const style = document.createElement('style');
-      style.id = 'parallax-style';
-      style.textContent = `
-        .projects::before {
-          transform: translateY(var(--bg-translate, 0px));
-          will-change: transform;
-        }
-      `;
-      document.head.appendChild(style);
-    }
-
-    // Create parallax effect with proper calculations
-    ScrollTrigger.create({
-      trigger: projectsSection,
-      start: "top bottom",
-      end: "bottom top",
-      scrub: 1,
-      onUpdate: (self) => {
-        // Calculate parallax movement based on section position
-        const sectionRect = projectsSection.getBoundingClientRect();
-        const windowHeight = window.innerHeight;
-        const sectionHeight = projectsSection.offsetHeight;
-        
-        // Calculate how much the section has scrolled through the viewport
-        const scrollProgress = (windowHeight - sectionRect.top) / (windowHeight + sectionHeight);
-        
-        // Apply parallax with slower movement (0.3 = 30% of scroll speed)
-        const translateY = scrollProgress * sectionHeight * -0.3;
-        
-        projectsSection.style.setProperty('--bg-translate', `${translateY}px`);
-      },
-      refreshPriority: -1,
-    });
-  }
-
   // Batch processing for mobile
   if (isMobile) {
     ScrollTrigger.batch(".img-container", {
