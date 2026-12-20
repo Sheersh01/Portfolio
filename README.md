@@ -75,6 +75,7 @@ portfolio/
 │ │ │ ├── menu.js # Burning page and playing cards
 │ │ │ ├── orb.js # Hero particles
 │ │ │ ├── pass.js # Full screen pass helpers
+│ │ │ ├── projects.js # Smoke reveal of the project images
 │ │ │ └── text.js # MSDF text layout and meshes
 │ │ ├── imgReveal.js
 │ │ ├── menu.js # Opens, closes and navigates

@@ -16,6 +16,29 @@ const mobileConfig = {
   useTransforms: true,
 };
 
+/** Uncovers images with a circle that grows from one corner, once. */
+function revealFromCorner(selector, corner) {
+  gsap.utils.toArray(selector).forEach((img) => {
+    const boost = `contrast(${mobileConfig.filterIntensity}) brightness(${mobileConfig.filterIntensity})`;
+    gsap.fromTo(
+      img,
+      {
+        clipPath: `circle(5% at ${corner})`,
+        scale: mobileConfig.scaleChange,
+        ...(mobileConfig.useFilters && { filter: boost }),
+      },
+      {
+        clipPath: `circle(141.2% at ${corner})`,
+        scale: 1,
+        ...(mobileConfig.useFilters && { filter: "contrast(100%) brightness(100%)" }),
+        ease: "power2.out",
+        duration: 1.2,
+        scrollTrigger: { trigger: img, start: "top 70%", once: true },
+      }
+    );
+  });
+}
+
 function initializeScrollAnimations() {
   ScrollTrigger.getAll().forEach(trigger => trigger.kill());
 
@@ -32,95 +55,11 @@ function initializeScrollAnimations() {
     nullTargetWarn: false,
   });
 
-  // Right-side image animations - ONE WAY ONLY
-  gsap.utils.toArray(".img-container.right img").forEach((img) => {
-    // Set initial hidden state immediately
-    const initialProps = {
-      force3D: true,
-      transformOrigin: "center center",
-      willChange: "transform, clip-path" + (mobileConfig.useFilters ? ", filter" : ""),
-      backfaceVisibility: "hidden",
-      clipPath: "circle(5.0% at 100% 0)",
-      scale: mobileConfig.scaleChange,
-    };
-
-    if (mobileConfig.useFilters) {
-      initialProps.filter = `contrast(${mobileConfig.filterIntensity}) brightness(${mobileConfig.filterIntensity})`;
-    }
-
-    gsap.set(img, initialProps);
-
-    const toProps = {
-      scale: 1,
-      clipPath: "circle(141.2% at 100% 0)",
-      ease: "power2.out",
-      duration: 1.2,
-      scrollTrigger: {
-        trigger: img,
-        start: "top 70%",
-        toggleActions: "play none none none",
-        once: true, // Only trigger once
-        fastScrollEnd: true,
-        invalidateOnRefresh: true,
-        refreshPriority: isMobile ? -1 : 0,
-        onEnter: () => {
-          // Mark as revealed when animation starts
-          img.setAttribute('data-revealed', 'true');
-        }
-      },
-    };
-
-    if (mobileConfig.useFilters) {
-      toProps.filter = "contrast(100%) brightness(100%)";
-    }
-
-    gsap.to(img, toProps);
-  });
-
-  // Left-side image animations - ONE WAY ONLY
-  gsap.utils.toArray(".img-container.left img").forEach((img) => {
-    // Set initial hidden state immediately
-    const initialProps = {
-      force3D: true,
-      transformOrigin: "center center",
-      willChange: "transform, clip-path" + (mobileConfig.useFilters ? ", filter" : ""),
-      backfaceVisibility: "hidden",
-      clipPath: "circle(5.0% at 0 0)",
-      scale: mobileConfig.scaleChange,
-    };
-
-    if (mobileConfig.useFilters) {
-      initialProps.filter = `contrast(${mobileConfig.filterIntensity}) brightness(${mobileConfig.filterIntensity})`;
-    }
-
-    gsap.set(img, initialProps);
-
-    const toProps = {
-      scale: 1,
-      clipPath: "circle(141.2% at 0 0)",
-      ease: "power2.out",
-      duration: 1.2,
-      scrollTrigger: {
-        trigger: img,
-        start: "top 70%",
-        toggleActions: "play none none none",
-        once: true, // Only trigger once
-        fastScrollEnd: true,
-        invalidateOnRefresh: true,
-        refreshPriority: isMobile ? -1 : 0,
-        onEnter: () => {
-          // Mark as revealed when animation starts
-          img.setAttribute('data-revealed', 'true');
-        }
-      },
-    };
-
-    if (mobileConfig.useFilters) {
-      toProps.filter = "contrast(100%) brightness(100%)";
-    }
-
-    gsap.to(img, toProps);
-  });
+  // WebGL reveals the images (gl/projects.js). This is for browsers without it.
+  if (document.documentElement.classList.contains("no-webgl")) {
+    revealFromCorner(".img-container.right img", "100% 0");
+    revealFromCorner(".img-container.left img", "0 0");
+  }
 
   // Text animations - ONE WAY ONLY
   gsap.utils.toArray(".col p").forEach((p) => {

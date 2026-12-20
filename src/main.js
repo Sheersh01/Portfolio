@@ -4,6 +4,7 @@ import { lenis } from "./JS/scroll.js";
 import { createBackground } from "./JS/gl/background.js";
 import { createFluid } from "./JS/gl/fluid.js";
 import { createOrb } from "./JS/gl/orb.js";
+import { createProjects } from "./JS/gl/projects.js";
 import { createText, loadAtlas } from "./JS/gl/text.js";
 import { isMobile, maxPixelRatio, reducedMotion } from "./JS/gl/device.js";
 
@@ -52,6 +53,9 @@ async function start() {
   const orb = createOrb(shared, fluid);
   const text = createText(await loadAtlas(), shared, fluid);
   const foreground = new Scene();
+  // Without motion the images are simply there
+  const projects = reducedMotion ? null : createProjects(renderer, shared);
+  if (projects) foreground.add(projects.group);
   foreground.add(orb.points, text.group);
 
   /* ------------------------------- sizing ------------------------------- */
@@ -166,6 +170,7 @@ async function start() {
       }
     } else {
       text.update(dt, scrollY, size.height);
+      projects?.update(dt, size.height);
       orb.update(elapsed, dt, scroll, pointer);
     }
 
